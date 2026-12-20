@@ -1,113 +1,47 @@
 "use client";
-
-import { useMemo, useState } from "react";
-
+import { useEffect, useState } from "react";
 const questions = [
-  { category: "SCIENCE", question: "Which planet has the shortest day in our solar system?", answers: ["Mars", "Jupiter", "Mercury", "Saturn"], correct: 1, note: "Jupiter completes one rotation in roughly 9 hours and 56 minutes." },
-  { category: "GEOGRAPHY", question: "Which river flows through the greatest number of countries?", answers: ["Danube", "Nile", "Rhine", "Amazon"], correct: 0, note: "The Danube flows through or along the borders of 10 countries." },
-  { category: "HISTORY", question: "The ancient city of Petra was primarily built by which civilisation?", answers: ["Phoenicians", "Nabataeans", "Minoans", "Hittites"], correct: 1, note: "Petra was the capital of the Nabataean Kingdom." },
-  { category: "MATHEMATICS", question: "What is the sum of the interior angles of a hexagon?", answers: ["540°", "600°", "720°", "900°"], correct: 2, note: "For an n-sided polygon, the sum is (n − 2) × 180°." },
-  { category: "SPORT", question: "Which country won the first men's FIFA World Cup in 1930?", answers: ["Brazil", "Italy", "Argentina", "Uruguay"], correct: 3, note: "Uruguay hosted and won the inaugural tournament." }
+{c:"Geography",q:"Which country has the most natural lakes?",a:["Canada","Russia","Finland","United States"],x:0,e:"Canada has more lakes than any other country."},
+{c:"Science",q:"Which part of a human cell contains most genetic material?",a:["Ribosome","Nucleus","Cell membrane","Golgi apparatus"],x:1,e:"The nucleus contains most of a cell's DNA."},
+{c:"History",q:"In which year did the Berlin Wall fall?",a:["1987","1988","1989","1991"],x:2,e:"The Berlin Wall opened in November 1989."},
+{c:"Mathematics",q:"What is 15% of 240?",a:["24","30","36","42"],x:2,e:"0.15 multiplied by 240 equals 36."},
+{c:"Technology",q:"What does HTTP status code 404 mean?",a:["Server error","Resource not found","Request accepted","Access forbidden"],x:1,e:"404 means the requested resource could not be found."},
+{c:"Nature",q:"What is the largest living animal by mass?",a:["African elephant","Blue whale","Whale shark","Colossal squid"],x:1,e:"The blue whale is the largest known animal."},
+{c:"Geography",q:"Which strait separates Asia and North America?",a:["Bering Strait","Malacca Strait","Gibraltar Strait","Dover Strait"],x:0,e:"The Bering Strait lies between Russia and Alaska."},
+{c:"Science",q:"Which element has the chemical symbol W?",a:["Vanadium","Tungsten","Tin","Tantalum"],x:1,e:"W is the symbol for tungsten, from wolfram."},
+{c:"History",q:"The Treaty of Tordesillas was signed in which year?",a:["1453","1492","1494","1517"],x:2,e:"Spain and Portugal signed it in 1494."},
+{c:"Mathematics",q:"What is the only even prime number?",a:["0","1","2","4"],x:2,e:"2 is the only even prime number."},
+{c:"Technology",q:"Which data structure follows LIFO?",a:["Queue","Stack","Heap","Linked list"],x:1,e:"A stack follows last-in, first-out ordering."},
+{c:"Nature",q:"What process lets plants convert light into chemical energy?",a:["Respiration","Fermentation","Photosynthesis","Transpiration"],x:2,e:"Photosynthesis stores light energy in sugars."},
+{c:"Geography",q:"What is the world's largest landlocked country by area?",a:["Mongolia","Kazakhstan","Chad","Bolivia"],x:1,e:"Kazakhstan is the largest landlocked country."},
+{c:"Science",q:"What is the SI unit of catalytic activity?",a:["Joule","Katal","Tesla","Pascal"],x:1,e:"The katal is the SI unit for catalytic activity."},
+{c:"History",q:"Which civilisation built Machu Picchu?",a:["Maya","Aztec","Inca","Olmec"],x:2,e:"Machu Picchu was built by the Inca."},
+{c:"Mathematics",q:"What is the sum of the first 10 positive integers?",a:["45","50","55","60"],x:2,e:"10 multiplied by 11 divided by 2 equals 55."},
+{c:"Technology",q:"Which language structures web pages?",a:["CSS","HTML","SQL","Python"],x:1,e:"HTML defines the structure of web content."},
+{c:"Nature",q:"What are animals active at dawn and dusk called?",a:["Nocturnal","Diurnal","Crepuscular","Arboreal"],x:2,e:"Crepuscular animals are active around twilight."},
+{c:"Geography",q:"What is the capital of New Zealand?",a:["Auckland","Christchurch","Wellington","Hamilton"],x:2,e:"Wellington is New Zealand's capital."},
+{c:"Science",q:"Which gas makes up most of Earth's atmosphere?",a:["Oxygen","Carbon dioxide","Nitrogen","Argon"],x:2,e:"Nitrogen makes up about 78% of dry air."}
 ];
-
-const rankings = [
-  { flag: "🇫🇮", country: "Finland", score: "8,420", change: "+4.2%" },
-  { flag: "🇯🇵", country: "Japan", score: "8,105", change: "+3.8%" },
-  { flag: "🇨🇦", country: "Canada", score: "7,980", change: "+2.9%" },
-  { flag: "🇮🇳", country: "India", score: "7,840", change: "+6.1%" },
-  { flag: "🇩🇪", country: "Germany", score: "7,720", change: "+1.7%" }
-];
-
-export default function Home() {
-  const [questionIndex, setQuestionIndex] = useState(0);
-  const [selected, setSelected] = useState<number | null>(null);
-  const [score, setScore] = useState(0);
-  const [finished, setFinished] = useState(false);
-  const question = questions[questionIndex];
-  const progress = useMemo(() => ((questionIndex + (selected !== null ? 1 : 0)) / questions.length) * 100, [questionIndex, selected]);
-
-  function choose(index: number) {
-    if (selected !== null || finished) return;
-    setSelected(index);
-    if (index === question.correct) setScore((value) => value + 1);
-  }
-
-  function next() {
-    if (questionIndex === questions.length - 1) {
-      setFinished(true);
-      return;
-    }
-    setQuestionIndex((value) => value + 1);
-    setSelected(null);
-  }
-
-  function restart() {
-    setQuestionIndex(0);
-    setSelected(null);
-    setScore(0);
-    setFinished(false);
-  }
-
-  return (
-    <main>
-      <div className="shell">
-        <nav className="nav">
-          <a className="brand" href="#"><span className="brandmark">W</span><span>WORLD<span style={{color:"var(--lime)"}}>S</span> / KNOWLEDGE ARENA</span></a>
-          <div className="navlinks"><a href="#how">How it works</a><a href="#rankings">Rankings</a><a className="pill" href="#play">Play a round ↗</a></div>
-        </nav>
-
-        <section className="hero">
-          <div>
-            <div className="eyebrow">One planet. One knowledge arena.</div>
-            <h1>How much does<br/>your country <span>know?</span></h1>
-            <p className="lead">Five questions. Players from around the world. Every correct answer adds to your country’s score. Step into the global knowledge arena.</p>
-            <div className="actions"><a className="primary" href="#play">Challenge yourself <span aria-hidden="true">→</span></a><a className="secondary" href="#rankings">Explore rankings</a></div>
-            <div className="micro">A knowledge competition — not a measure of national intelligence.</div>
-          </div>
-          <div className="globe-card">
-            <div className="globe-label">GLOBAL KNOWLEDGE INDEX · DEMO</div>
-            <div className="globe" aria-hidden="true">🌐</div>
-            <div className="floatstat stat-a">COUNTRIES PARTICIPATING<b>—</b></div>
-            <div className="floatstat stat-b">YOUR NEXT ROUND<b>05 QUESTIONS</b></div>
-          </div>
-        </section>
-
-        <section className="section" id="how">
-          <div className="sectionhead"><div><div className="eyebrow">Simple rules. Global impact.</div><h2>Knowledge travels fast.</h2></div><div className="subtle">A quick round takes about two minutes.</div></div>
-          <div className="grid3">
-            <article className="card"><div className="cardtop"><span>01 / PLAY</span><span className="tag">5 QUESTIONS</span></div><h3>Take the challenge</h3><p>Answer a balanced set of general-knowledge questions across science, geography, history, maths and sport.</p></article>
-            <article className="card"><div className="cardtop"><span>02 / COMPETE</span><span className="tag">LIVE MATCHES</span></div><h3>Face the world</h3><p>Challenge friends or get matched with another player. Every round is a fresh opportunity to score.</p></article>
-            <article className="card"><div className="cardtop"><span>03 / CONTRIBUTE</span><span className="tag">COUNTRY SCORE</span></div><h3>Lift your country</h3><p>Your verified result contributes to a transparent, participation-adjusted country leaderboard.</p></article>
-          </div>
-        </section>
-
-        <section className="section" id="play">
-          <div className="playbox">
-            <div><div className="eyebrow">Try the demo round</div><h2>Put your knowledge to the test.</h2><p>This is a local demo with five sample questions. Your answers are not submitted to a server and do not affect country rankings.</p><div className="micro">DEMO SCORE · {score} / 5</div></div>
-            <div className="quiz">
-              {!finished ? <>
-                <div className="quizmeta"><span>QUESTION {questionIndex + 1} / 5</span><span>{question.category}</span></div>
-                <div className="progress"><span style={{width: progress + "%"}} /></div>
-                <h3>{question.question}</h3>
-                <div className="answers">{question.answers.map((answer, index) => <button key={answer} className={"answer" + (selected === index ? (index === question.correct ? " correct" : " wrong") : "") + (selected !== null && index === question.correct ? " correct" : "")} onClick={() => choose(index)}>{String.fromCharCode(65 + index)}. {answer}</button>)}</div>
-                <div className="feedback">{selected !== null ? (selected === question.correct ? "Correct. " : "Not quite. ") + question.note : "Choose one answer to continue."}</div>
-                {selected !== null && <button className="primary" style={{marginTop:8,padding:"10px 15px"}} onClick={next}>{questionIndex === 4 ? "See my result" : "Next question →"}</button>}
-              </> : <><div className="eyebrow">ROUND COMPLETE</div><h3 style={{fontSize:26,marginTop:16}}>You scored {score} / 5</h3><p style={{color:"#9baac0",fontSize:13,lineHeight:1.6}}>Nice effort. Keep learning, keep playing.</p><button className="primary" style={{marginTop:12}} onClick={restart}>Play again ↻</button></>}
-            </div>
-          </div>
-        </section>
-
-        <section className="section" id="rankings">
-          <div className="sectionhead"><div><div className="eyebrow">The global table</div><h2>Country leaderboard</h2></div><div className="subtle">Illustrative preview · not live data</div></div>
-          <div className="ranking">
-            <div className="rankrow rankhead"><span>RANK</span><span>COUNTRY</span><span style={{textAlign:"right"}}>DEMO SCORE</span><span style={{textAlign:"right"}}>TREND</span></div>
-            {rankings.map((item, index) => <div className="rankrow" key={item.country}><span style={{color:"#8293aa"}}>{String(index + 1).padStart(2,"0")}</span><span className="country"><span className="flag">{item.flag}</span>{item.country}</span><span className="points">{item.score}</span><span className="delta">{item.change}</span></div>)}
-          </div>
-          <p className="micro">Scores shown are illustrative placeholders. A production leaderboard requires verified player results, minimum participation thresholds and published scoring rules.</p>
-        </section>
-
-        <footer className="footer"><span>© 2026 Worlds / Knowledge Arena</span><span>Built for curiosity. Designed for fair play.</span></footer>
-      </div>
-    </main>
-  );
+const cats=["All","Geography","Science","History","Mathematics","Technology","Nature"];
+const countries=["India","United States","United Kingdom","Canada","Australia","Germany","Japan","Brazil","France","Other"];
+export default function Home(){
+const [cat,setCat]=useState("All"),[country,setCountry]=useState("India"),[round,setRound]=useState<any[]>([]),[i,setI]=useState(0),[pick,setPick]=useState<number|null>(null),[score,setScore]=useState(0),[time,setTime]=useState(20),[playing,setPlaying]=useState(false),[done,setDone]=useState(false),[best,setBest]=useState(0),[played,setPlayed]=useState(0);
+useEffect(()=>{try{const s=JSON.parse(localStorage.getItem("wsc-stats")||"{}");setBest(s.best||0);setPlayed(s.played||0);if(countries.includes(s.country))setCountry(s.country)}catch{}},[]);
+useEffect(()=>{if(!playing||done||pick!==null)return;const t=window.setInterval(()=>setTime(v=>{if(v<=1){window.clearInterval(t);setPick(-1);return 0}return v-1}),1000);return()=>window.clearInterval(t)},[playing,done,pick,i]);
+const q=round[i];
+function start(){const pool=(cat==="All"?questions:questions.filter(v=>v.c===cat)).sort(()=>Math.random()-.5).slice(0,5);setRound(pool);setI(0);setPick(null);setScore(0);setTime(20);setDone(false);setPlaying(true)}
+function choose(n:number){if(pick!==null)return;setPick(n);if(n===q.x)setScore(v=>v+1)}
+function next(){if(i===round.length-1){const b=Math.max(best,score);setBest(b);setPlayed(v=>v+1);setDone(true);setPlaying(false);try{localStorage.setItem("wsc-stats",JSON.stringify({best:b,played:played+1,country}))}catch{}}else{setI(v=>v+1);setPick(null);setTime(20)}}
+return <main className="site">
+<div className="topline"><i/> THE GLOBAL KNOWLEDGE CHALLENGE <span>INDEPENDENT · OPEN TO EVERYONE</span></div>
+<header className="nav wrap"><a className="brand" href="#"><b>W</b> WORLD'S SMARTER COUNTRIES</a><nav><a href="#how">How to play</a><a href="#rankings">Rankings</a><a className="navbtn" href="#play">Play now ↗</a></nav></header>
+<section className="hero wrap"><div><label>✳ &nbsp; THINK BEYOND BORDERS</label><h1>The world is full<br/>of <em>bright minds.</em></h1><p>Test what you know. Discover what you don't. Take on a fast, five-question challenge across the subjects that shape our world.</p><div className="actions"><a className="primary" href="#play">Take the challenge →</a><a href="#how">How it works ↓</a></div><small>A knowledge game, not a scientific measure of national intelligence.</small></div><div className="art"><div className="planet">W</div><div className="float f1"><b>05</b><small>QUESTIONS</small></div><div className="float f2"><b>20s</b><small>PER QUESTION</small></div><div className="artfoot">ONE WORLD. INFINITE CURIOSITY.</div></div></section>
+<div className="ticker">GEOGRAPHY　✳　SCIENCE　✳　HISTORY　✳　MATHEMATICS　✳　TECHNOLOGY　✳　NATURE　✳　</div>
+<section className="wrap how" id="how"><div><label>THE FORMAT</label><h2>Small rounds.<br/><em>Big curiosity.</em></h2></div><div className="steps"><article><b>01</b><h3>Pick a subject</h3><p>Explore science, history, geography, mathematics, technology and nature.</p></article><article><b>02</b><h3>Trust your knowledge</h3><p>Five questions. Twenty seconds each. No searching, just thinking.</p></article><article><b>03</b><h3>Build your record</h3><p>Track your personal best. Verified global rankings will follow when scoring is ready.</p></article></div></section>
+<section className="play" id="play"><div className="wrap playgrid"><div><label>YOUR TURN</label><h2>Ready to<br/><em>put it to test?</em></h2><p>Choose your country and a topic. Your practice round starts when you are ready.</p><label className="field">YOUR COUNTRY</label><select value={country} onChange={e=>setCountry(e.target.value)}>{countries.map(c=><option key={c}>{c}</option>)}</select><div className="stats"><div><b>{played}</b><small>ROUNDS PLAYED</small></div><div><b>{best}/5</b><small>PERSONAL BEST</small></div></div><small className="note">Stats are saved on this device only. They do not affect global rankings.</small></div>
+<div className="game">{!playing&&!done&&<><label>KNOWLEDGE ARENA · PRACTICE MODE</label><div className="star">✳</div><h3>Five questions.<br/>One curious mind.</h3><p>Choose a category and see how far your knowledge takes you.</p><label className="field">CHOOSE YOUR CATEGORY</label><div className="cats">{cats.map(c=><button className={cat===c?"active":""} key={c} onClick={()=>setCat(c)}>{c}</button>)}</div><button className="primary" onClick={start}>Start your round →</button><small>5 QUESTIONS · 20 SECONDS EACH · NO PENALTY FOR WRONG ANSWERS</small></>}
+{playing&&q&&<><div className="qtop"><span>QUESTION {i+1} / {round.length}</span><b>◷ 00:{String(time).padStart(2,"0")}</b></div><div className="progress"><i style={{width:((i+(pick!==null?1:0))/round.length*100)+"%"}}/></div><label>{q.c}</label><h3>{q.q}</h3><div className="answers">{q.a.map((a:string,n:number)=><button key={a} disabled={pick!==null} className={(pick!==null&&n===q.x?"right ":"")+(pick===n&&n!==q.x?"wrong":"")} onClick={()=>choose(n)}><b>{String.fromCharCode(65+n)}</b>{a}</button>)}</div>{pick!==null&&<div className="explain"><b>{pick===q.x?"Correct.":pick===-1?"Time's up.":"Not quite."}</b> {q.e}<button onClick={next}>{i===round.length-1?"See result →":"Next question →"}</button></div>}</>}
+{done&&<div className="result"><label>ROUND COMPLETE</label><strong>{score}<small> / 5</small></strong><h3>{score===5?"Outstanding knowledge.":score>=3?"A strong round.":"Keep that curiosity alive."}</h3><p>You answered {score} of 5 correctly. Your practice result is saved on this device.</p><button className="primary" onClick={start}>Play again ↻</button><button className="plain" onClick={()=>setDone(false)}>Change category</button><small>Not a verified country-ranking submission.</small></div>}</div></div></section>
+<section className="wrap ranking" id="rankings"><div><label>THE GLOBAL PICTURE</label><h2>A fair table<br/><em>starts with trust.</em></h2></div><p>Country rankings are not published yet. We are building verified scoring, participation rules and anti-cheat checks first — because global comparisons are only meaningful when the data is credible.</p><div className="empty"><b>◎</b><div><strong>Global rankings are coming.</strong><small>Verified participation data will appear here when the competition launches.</small></div><label>IN DEVELOPMENT</label></div></section>
+<footer><div className="wrap"><b>W &nbsp; WORLD'S SMARTER COUNTRIES</b><span>Curiosity has no borders.</span><span>© 2026</span></div></footer></main>
 }
