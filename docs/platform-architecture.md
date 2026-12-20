@@ -71,4 +71,10 @@ Queue entries carry region, mode, skill band, country preference, enqueue time, 
 
 ## Cost and deployment guardrails
 
-Do not provision production infrastructure until AWS account, region, budget ceiling, and environment strategy are confirmed. RDS Multi-AZ, ElastiCache, NAT gateways, ALB, Fargate, and data transfer create ongoing charges. Start with a non-production environment and explicit budget alarms; production sizing should follow measured concurrency and load tests.
+- Approved monthly AWS spend ceiling: **USD 200**. Treat this as a hard planning constraint, not as a guarantee that AWS can automatically stop all charges at that amount.
+- Initial target is USD 130–150/month or lower; retain headroom for usage variance, taxes, and unexpected traffic. Re-estimate with the AWS Pricing Calculator for the confirmed account and Mumbai region before creating billable resources.
+- Staging foundation is intentionally lean: Single-AZ `db.t4g.micro` PostgreSQL, 20 GiB gp3, one-day backups, two-AZ VPC with no NAT gateway, Cognito, encrypted SQS, and private S3. No ALB, ECS, Redis, or production-grade HA is provisioned by this first stack.
+- AWS Budgets alert thresholds are USD 100, 150, 180, and 200 when a notification email is configured. Budgets are alerts, not a spending kill switch; inspect Cost Explorer and stop/delete nonessential staging resources if spend approaches the ceiling.
+- Never store long-lived AWS access keys in chat, source code, GitHub secrets, or Vercel environment variables. GitHub Actions should assume a narrowly scoped AWS IAM role through GitHub OIDC with short-lived credentials. Runtime workloads use task roles; application secrets live in Secrets Manager and are encrypted with KMS.
+- Do not deploy billable infrastructure until the target AWS account, Mumbai region, budget-alert recipient, and OIDC role are configured and the synthesized CloudFormation diff is reviewed.
+- Production is a separate decision: Multi-AZ RDS, Redis, ALB, ECS autoscaling, NAT or VPC endpoints, WAF, and higher retention have material ongoing costs and require a fresh estimate before enablement.
