@@ -1,0 +1,21 @@
+{
+  "name": "global-knowledge-arena-infra",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "build": "tsc --noEmit",
+    "synth": "cdk synth",
+    "diff": "cdk diff",
+    "deploy:staging": "cdk deploy GlobalKnowledgeArenaStaging --require-approval broadening"
+  },
+  "devDependencies": {
+    "@types/node": "22.15.30",
+    "aws-cdk": "2.1029.2",
+    "ts-node": "10.9.2",
+    "typescript": "5.8.3"
+  },
+  "dependencies": {
+    "aws-cdk-lib": "2.230.0",
+    "constructs": "10.4.2"
+  }
+}
