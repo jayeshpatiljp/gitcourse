@@ -83,6 +83,7 @@ export default function Home() {
   const [countryCode, setCountryCode] = useState<string>("IN");
   const [mode, setMode] = useState<Mode>("multiplayer");
   const [cat, setCat] = useState<string>("all");
+  const [difficulty, setDifficulty] = useState<number | "all">("all");
 
   const [playerStats, setPlayerStats] = useState({ rounds_played: 0, best_round: 0, total_points: 0 });
   const [leaderboardCountries, setLeaderboardCountries] = useState<CountryRow[]>([]);
@@ -244,6 +245,7 @@ export default function Home() {
           displayName,
           countryCode,
           category: cat,
+          difficulty,
           mode,
         }),
       });
@@ -304,7 +306,7 @@ export default function Home() {
   return (
     <main className="site">
       <div className="topline">
-        <i /> LIVE ON AWS AP-SOUTH-1 &amp; VERCEL <span>{totals.question_count} VERIFIED QUESTIONS · {totals.completed_rounds} ROUNDS PLAYED</span>
+        <i /> LIVE ON AWS AP-SOUTH-1 &amp; VERCEL <span>{totals.question_count.toLocaleString()} VERIFIED QUESTIONS · {totals.completed_rounds.toLocaleString()} ROUNDS PLAYED</span>
       </div>
 
       <header className="nav wrap">
@@ -346,7 +348,7 @@ export default function Home() {
         <div className="art">
           <div className="planet">W</div>
           <div className="float f1">
-            <b>{totals.question_count}</b>
+            <b>{totals.question_count.toLocaleString()}</b>
             <small>CURATED QUESTIONS</small>
           </div>
           <div className="float f2">
@@ -462,7 +464,7 @@ export default function Home() {
                 <h3>
                   Five questions.
                   <br />
-                  Up to 900 points.
+                  Up to 1,050 points.
                 </h3>
                 <p>Select a match mode and subject category to enter the arena.</p>
 
@@ -515,6 +517,27 @@ export default function Home() {
                   ))}
                 </div>
 
+                <label className="field">DIFFICULTY LEVEL</label>
+                <div className="cats">
+                  {[
+                    { value: "all" as const, label: "All Levels" },
+                    { value: 1, label: "Lv 1 · Beginner" },
+                    { value: 2, label: "Lv 2 · Intermediate" },
+                    { value: 3, label: "Lv 3 · Challenging" },
+                    { value: 4, label: "Lv 4 · Expert" },
+                    { value: 5, label: "Lv 5 · Grandmaster" },
+                  ].map((lvl) => (
+                    <button
+                      type="button"
+                      key={String(lvl.value)}
+                      className={difficulty === lvl.value ? "active" : ""}
+                      onClick={() => setDifficulty(lvl.value)}
+                    >
+                      {lvl.label}
+                    </button>
+                  ))}
+                </div>
+
                 {error && <div className="err">{error}</div>}
 
                 <button
@@ -562,7 +585,12 @@ export default function Home() {
 
                 <div className="qmeta">
                   <span>{currentQuestion.category.toUpperCase()}</span>
-                  <span>DIFFICULTY {currentQuestion.difficulty}/3</span>
+                  <span>
+                    LEVEL {currentQuestion.difficulty}/5 ·{" "}
+                    {["", "BEGINNER", "INTERMEDIATE", "CHALLENGING", "EXPERT", "GRANDMASTER"][
+                      currentQuestion.difficulty
+                    ] ?? "RANKED"}
+                  </span>
                 </div>
 
                 <h3>{currentQuestion.prompt}</h3>

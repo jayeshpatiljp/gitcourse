@@ -1,5 +1,6 @@
 import { getPool } from "./db";
 import { COUNTRIES, CATEGORIES, QUESTIONS } from "./seed-data";
+import { handler as bulkSeedHandler } from "./bulk-seed-20k";
 
 const INITIAL_SQL = `
 CREATE TABLE IF NOT EXISTS countries (
@@ -210,7 +211,10 @@ CREATE INDEX IF NOT EXISTS matches_status_time_idx ON matches (status, created_a
 CREATE INDEX IF NOT EXISTS audit_entity_time_idx ON admin_audit_log (entity_type, entity_id, created_at DESC);
 `;
 
-export async function handler() {
+export async function handler(event?: { mode?: string }) {
+  if (event?.mode === "bulk20k") {
+    return bulkSeedHandler();
+  }
   const pool = await getPool();
   const client = await pool.connect();
 

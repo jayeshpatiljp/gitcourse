@@ -153,6 +153,7 @@ export async function handler(event: APIGatewayProxyEventV2): Promise<APIGateway
         displayName?: string;
         countryCode?: string;
         category?: string;
+        difficulty?: number | "all";
         mode?: "practice" | "ranked" | "multiplayer";
       };
 
@@ -163,6 +164,10 @@ export async function handler(event: APIGatewayProxyEventV2): Promise<APIGateway
       const countryCode = (body.countryCode ?? "IN").toUpperCase().slice(0, 2);
       const mode = body.mode === "ranked" || body.mode === "multiplayer" ? body.mode : "practice";
       const categorySlug = body.category && body.category !== "all" ? body.category.toLowerCase() : null;
+      const difficultyFilter =
+        typeof body.difficulty === "number" && body.difficulty >= 1 && body.difficulty <= 5
+          ? body.difficulty
+          : null;
 
       const countryCheck = await pool.query(`SELECT code FROM countries WHERE code = $1`, [countryCode]);
       const validCountry = countryCheck.rows.length > 0 ? countryCode : "IN";
@@ -201,9 +206,10 @@ export async function handler(event: APIGatewayProxyEventV2): Promise<APIGateway
            JOIN question_versions qv ON qv.question_id = q.id AND qv.version = q.current_version
            WHERE q.status = 'published'
              AND ($1::text IS NULL OR qc.slug = $1)
+             AND ($2::smallint IS NULL OR qv.difficulty = $2)
            ORDER BY random()
            LIMIT 5`,
-          [categorySlug]
+          [categorySlug, difficultyFilter]
         );
 
         if (qRes.rows.length === 0) {
