@@ -65,4 +65,4 @@ jobs:
         env:
           CDK_DEFAULT_ACCOUNT: ${{ steps.aws.outputs.account_id }}
           CDK_DEFAULT_REGION: ${{ env.AWS_REGION }}
-        run: npx cdk deploy GlobalKnowledgeArenaStaging --require-approval never --outputs-file /tmp/gka-staging-outputs.json
+        run: npx cdk deploy GlobalKnowledgeArenaStaging --require-approval broadening --outputs-file /tmp/gka-staging-outputs.json
