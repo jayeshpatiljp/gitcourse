@@ -54,7 +54,8 @@ CREATE TABLE question_versions (
   published_at TIMESTAMPTZ,
   PRIMARY KEY (question_id, version),
   CONSTRAINT question_difficulty CHECK (difficulty BETWEEN 1 AND 5),
-  CONSTRAINT question_options_array CHECK (jsonb_typeof(options) = 'array' AND jsonb_array_length(options) BETWEEN 2 AND 8)
+  CONSTRAINT question_options_array CHECK (jsonb_typeof(options) = 'array' AND jsonb_array_length(options) BETWEEN 2 AND 8),
+  CONSTRAINT question_correct_option CHECK (options @> jsonb_build_array(jsonb_build_object('id', correct_option_id)))
 );
 
 ALTER TABLE questions
@@ -123,17 +124,23 @@ CREATE TABLE scoring_events (
 );
 
 CREATE TABLE leaderboard_daily (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   leaderboard_date DATE NOT NULL,
   scope VARCHAR(12) NOT NULL,
+  subject_key VARCHAR(80) NOT NULL,
   country_code CHAR(2) REFERENCES countries(code),
   player_id TEXT REFERENCES player_profiles(id),
   points BIGINT NOT NULL DEFAULT 0,
   games_played INTEGER NOT NULL DEFAULT 0,
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-  PRIMARY KEY (leaderboard_date, scope, country_code, player_id),
   CONSTRAINT leaderboard_scope CHECK (scope IN ('global', 'country')),
+  CONSTRAINT leaderboard_subject CHECK (
+    (scope = 'global' AND player_id IS NOT NULL AND country_code IS NULL AND subject_key = player_id) OR
+    (scope = 'country' AND country_code IS NOT NULL AND player_id IS NULL AND subject_key = country_code)
+  ),
   CONSTRAINT leaderboard_points CHECK (points >= 0),
-  CONSTRAINT leaderboard_games CHECK (games_played >= 0)
+  CONSTRAINT leaderboard_games CHECK (games_played >= 0),
+  CONSTRAINT leaderboard_entry_unique UNIQUE (leaderboard_date, scope, subject_key)
 );
 
 CREATE TABLE matchmaking_queue (
