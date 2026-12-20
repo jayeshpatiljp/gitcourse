@@ -2,6 +2,11 @@ name: Verify AWS OIDC authentication
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - feat/aws-platform-foundation
+    paths:
+      - ".github/workflows/aws-oidc-verify.yml"
 
 permissions:
   contents: read
