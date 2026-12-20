@@ -1,0 +1,20 @@
+{
+  "name": "gka-lambda",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "build": "esbuild src/api.ts --bundle --platform=node --target=node22 --outfile=dist/api/index.js && esbuild src/migrate.ts --bundle --platform=node --target=node22 --outfile=dist/migrate/index.js && esbuild src/worker.ts --bundle --platform=node --target=node22 --outfile=dist/worker/index.js"
+  },
+  "dependencies": {
+    "@aws-sdk/client-secrets-manager": "^3.700.0",
+    "@aws-sdk/client-sqs": "^3.700.0",
+    "pg": "^8.13.1"
+  },
+  "devDependencies": {
+    "@types/aws-lambda": "^8.10.145",
+    "@types/node": "^22.15.30",
+    "@types/pg": "^8.11.10",
+    "esbuild": "^0.24.2",
+    "typescript": "^5.8.3"
+  }
+}

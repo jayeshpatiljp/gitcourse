@@ -1,9 +1,14 @@
 import * as cdk from "aws-cdk-lib";
 import { Construct } from "constructs";
+import * as path from "path";
+import * as apigwv2 from "aws-cdk-lib/aws-apigatewayv2";
+import { HttpLambdaIntegration } from "aws-cdk-lib/aws-apigatewayv2-integrations";
 import * as budgets from "aws-cdk-lib/aws-budgets";
 import * as cognito from "aws-cdk-lib/aws-cognito";
 import * as ec2 from "aws-cdk-lib/aws-ec2";
 import * as kms from "aws-cdk-lib/aws-kms";
+import * as lambda from "aws-cdk-lib/aws-lambda";
+import { SqsEventSource } from "aws-cdk-lib/aws-lambda-event-sources";
 import * as rds from "aws-cdk-lib/aws-rds";
 import * as s3 from "aws-cdk-lib/aws-s3";
 import * as secretsmanager from "aws-cdk-lib/aws-secretsmanager";
@@ -28,9 +33,10 @@ export class GlobalKnowledgeArenaStack extends cdk.Stack {
 
     const vpc = new ec2.Vpc(this, "PlatformVpc", {
       maxAzs: 2,
-      natGateways: 0,
+      natGateways: 1,
       subnetConfiguration: [
         { name: "public", subnetType: ec2.SubnetType.PUBLIC, mapPublicIpOnLaunch: false },
+        { name: "app", subnetType: ec2.SubnetType.PRIVATE_WITH_EGRESS },
         { name: "database", subnetType: ec2.SubnetType.PRIVATE_ISOLATED },
       ],
     });
@@ -61,7 +67,7 @@ export class GlobalKnowledgeArenaStack extends cdk.Stack {
     });
 
     const database = new rds.DatabaseInstance(this, "Postgres", {
-      engine: rds.DatabaseInstanceEngine.postgres({ version: rds.PostgresEngineVersion.VER_16_4 }),
+      engine: rds.DatabaseInstanceEngine.postgres({ version: rds.PostgresEngineVersion.of("16.16", "16") }),
       instanceType: ec2.InstanceType.of(ec2.InstanceClass.BURSTABLE4_GRAVITON, ec2.InstanceSize.MICRO),
       vpc,
       vpcSubnets: { subnetType: ec2.SubnetType.PRIVATE_ISOLATED },
@@ -159,6 +165,85 @@ export class GlobalKnowledgeArenaStack extends cdk.Stack {
       })) : [],
     });
 
+    const lambdaEnv = {
+      DATABASE_SECRET_ARN: databaseSecret.secretArn,
+      DATABASE_HOST: database.dbInstanceEndpointAddress,
+      DATABASE_NAME: "global_knowledge_arena",
+      JOBS_QUEUE_URL: jobsQueue.queueUrl,
+      COGNITO_USER_POOL_ID: userPool.userPoolId,
+      COGNITO_CLIENT_ID: userPoolClient.userPoolClientId,
+      MEDIA_BUCKET: mediaBucket.bucketName,
+    };
+
+    const apiFn = new lambda.Function(this, "ApiFunction", {
+      functionName: `gka-${envName}-api`,
+      runtime: lambda.Runtime.NODEJS_22_X,
+      handler: "index.handler",
+      code: lambda.Code.fromAsset(path.join(__dirname, "../../lambda/dist/api")),
+      vpc,
+      vpcSubnets: { subnetType: ec2.SubnetType.PRIVATE_WITH_EGRESS },
+      securityGroups: [apiSecurityGroup],
+      timeout: cdk.Duration.seconds(30),
+      memorySize: 512,
+      environment: lambdaEnv,
+    });
+
+    const migrateFn = new lambda.Function(this, "MigrateFunction", {
+      functionName: `gka-${envName}-migrate`,
+      runtime: lambda.Runtime.NODEJS_22_X,
+      handler: "index.handler",
+      code: lambda.Code.fromAsset(path.join(__dirname, "../../lambda/dist/migrate")),
+      vpc,
+      vpcSubnets: { subnetType: ec2.SubnetType.PRIVATE_WITH_EGRESS },
+      securityGroups: [apiSecurityGroup],
+      timeout: cdk.Duration.seconds(120),
+      memorySize: 512,
+      environment: lambdaEnv,
+    });
+
+    const workerFn = new lambda.Function(this, "WorkerFunction", {
+      functionName: `gka-${envName}-worker`,
+      runtime: lambda.Runtime.NODEJS_22_X,
+      handler: "index.handler",
+      code: lambda.Code.fromAsset(path.join(__dirname, "../../lambda/dist/worker")),
+      vpc,
+      vpcSubnets: { subnetType: ec2.SubnetType.PRIVATE_WITH_EGRESS },
+      securityGroups: [apiSecurityGroup],
+      timeout: cdk.Duration.seconds(30),
+      memorySize: 256,
+      environment: lambdaEnv,
+    });
+
+    databaseSecret.grantRead(apiFn);
+    databaseSecret.grantRead(migrateFn);
+    databaseSecret.grantRead(workerFn);
+    key.grantDecrypt(apiFn);
+    key.grantDecrypt(migrateFn);
+    key.grantDecrypt(workerFn);
+    jobsQueue.grantSendMessages(apiFn);
+    workerFn.addEventSource(new SqsEventSource(jobsQueue, { batchSize: 10 }));
+
+    const httpApi = new apigwv2.HttpApi(this, "ArenaHttpApi", {
+      apiName: `gka-${envName}-api`,
+      corsPreflight: {
+        allowHeaders: ["content-type", "authorization", "x-player-id", "x-country-code"],
+        allowMethods: [
+          apigwv2.CorsHttpMethod.GET,
+          apigwv2.CorsHttpMethod.POST,
+          apigwv2.CorsHttpMethod.OPTIONS,
+        ],
+        allowOrigins: ["*"],
+      },
+    });
+
+    httpApi.addRoutes({
+      path: "/{proxy+}",
+      methods: [apigwv2.HttpMethod.GET, apigwv2.HttpMethod.POST, apigwv2.HttpMethod.OPTIONS],
+      integration: new HttpLambdaIntegration("ApiIntegration", apiFn),
+    });
+
+    new cdk.CfnOutput(this, "ApiEndpoint", { value: httpApi.apiEndpoint });
+    new cdk.CfnOutput(this, "MigrateFunctionName", { value: migrateFn.functionName });
     new cdk.CfnOutput(this, "VpcId", { value: vpc.vpcId });
     new cdk.CfnOutput(this, "DatabaseEndpoint", { value: database.dbInstanceEndpointAddress });
     new cdk.CfnOutput(this, "DatabaseSecretArn", { value: databaseSecret.secretArn });
