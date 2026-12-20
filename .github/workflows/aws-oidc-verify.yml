@@ -1,0 +1,27 @@
+name: Verify AWS OIDC authentication
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  verify-oidc:
+    if: github.ref == 'refs/heads/feat/aws-platform-foundation'
+    runs-on: ubuntu-latest
+    environment: aws-staging
+    env:
+      AWS_REGION: ap-south-1
+    steps:
+      - name: Configure short-lived AWS credentials through GitHub OIDC
+        uses: aws-actions/configure-aws-credentials@b47578312673ae6fa5b5096b330d9fbac3d116df # v4.2.1
+        with:
+          role-to-assume: ${{ vars.AWS_STAGING_ROLE_ARN }}
+          role-session-name: gka-oidc-verify-${{ github.run_id }}
+          aws-region: ${{ env.AWS_REGION }}
+          mask-aws-account-id: true
+
+      - name: Verify assumed AWS caller identity
+        run: aws sts get-caller-identity
