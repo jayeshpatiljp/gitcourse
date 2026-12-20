@@ -1,0 +1,68 @@
+name: Deploy AWS staging
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: aws-staging-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/feat/aws-platform-foundation'
+    runs-on: ubuntu-latest
+    environment: aws-staging
+    defaults:
+      run:
+        working-directory: infra/cdk
+    env:
+      AWS_REGION: ap-south-1
+    steps:
+      - name: Checkout reviewed source
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: "22"
+
+      - name: Install infrastructure dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Configure short-lived AWS credentials through GitHub OIDC
+        uses: aws-actions/configure-aws-credentials@b47578312673ae6fa5b5096b330d9fbac3d116df # v4.2.1
+        with:
+          role-to-assume: ${{ vars.AWS_STAGING_ROLE_ARN }}
+          role-session-name: gka-staging-${{ github.run_id }}
+          aws-region: ${{ env.AWS_REGION }}
+          mask-aws-account-id: true
+
+      - name: Verify AWS identity and CDK bootstrap
+        id: aws
+        shell: bash
+        run: |
+          set -euo pipefail
+          account_id="$(aws sts get-caller-identity --query Account --output text)"
+          test -n "$account_id"
+          aws cloudformation describe-stacks --stack-name CDKToolkit --region "$AWS_REGION" >/dev/null
+          echo "account_id=$account_id" >> "$GITHUB_OUTPUT"
+
+      - name: Type-check and synthesize
+        env:
+          CDK_DEFAULT_ACCOUNT: ${{ steps.aws.outputs.account_id }}
+          CDK_DEFAULT_REGION: ${{ env.AWS_REGION }}
+        run: |
+          npm run build
+          npm run synth
+
+      - name: Deploy staging foundation
+        env:
+          CDK_DEFAULT_ACCOUNT: ${{ steps.aws.outputs.account_id }}
+          CDK_DEFAULT_REGION: ${{ env.AWS_REGION }}
+        run: npx cdk deploy GlobalKnowledgeArenaStaging --require-approval never --outputs-file /tmp/gka-staging-outputs.json
