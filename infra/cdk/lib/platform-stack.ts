@@ -146,7 +146,7 @@ export class GlobalKnowledgeArenaStack extends cdk.Stack {
         timeUnit: "MONTHLY",
         budgetType: "COST",
       },
-      notificationsWithSubscribers: [100, 150, 180, 200].map((amount) => ({
+      notificationsWithSubscribers: props.alertEmail ? [100, 150, 180, 200].map((amount) => ({
         notification: {
           notificationType: "ACTUAL",
           comparisonOperator: "GREATER_THAN",
@@ -156,7 +156,7 @@ export class GlobalKnowledgeArenaStack extends cdk.Stack {
         subscribers: props.alertEmail
           ? [{ address: props.alertEmail, subscriptionType: "EMAIL" }]
           : [],
-      })),
+      })) : [],
     });
 
     new cdk.CfnOutput(this, "VpcId", { value: vpc.vpcId });
